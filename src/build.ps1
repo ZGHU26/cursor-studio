@@ -8,7 +8,8 @@ New-Item -ItemType Directory -Force -Path $projectRoot | Out-Null
 $sources = Get-ChildItem -LiteralPath $PSScriptRoot -Filter '*.cs' | Select-Object -ExpandProperty FullName
 $extra = @()
 if ($TestBuild) { $extra += '/define:TEST_BUILD' }
-& $compiler /nologo /target:winexe /main:MouseStudioV2.Program /platform:anycpu /optimize+ /utf8output /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:System.Core.dll /win32icon:"$PSScriptRoot\CursorStudio.ico" /win32manifest:"$PSScriptRoot\app.manifest" /out:"$projectRoot\MouseStudio.exe" @extra @sources
+& $compiler /nologo /target:winexe /main:MouseStudioV2.Program /platform:anycpu /optimize+ /utf8output /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:System.Core.dll /reference:System.Web.Extensions.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll /win32icon:"$PSScriptRoot\CursorStudio.ico" /win32manifest:"$PSScriptRoot\app.manifest" /out:"$projectRoot\MouseStudio.exe" @extra @sources
 if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
 Copy-Item -LiteralPath "$PSScriptRoot\app.config" -Destination "$projectRoot\MouseStudio.exe.config" -Force
+
 

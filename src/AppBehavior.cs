@@ -13,6 +13,7 @@ namespace MouseStudioV2
     public sealed class AppPreferences
     {
         public int Version=3;
+        public bool CheckUpdates=true;
         public bool AutoApply=true;
         public bool StartupInTray=true;
         public string CloseAction="ask";
@@ -150,4 +151,5 @@ namespace MouseStudioV2
         }
     }
 }
+
 

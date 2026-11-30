@@ -16,6 +16,7 @@ namespace MouseStudioV2
     {
         public bool Primary,Chosen;
         bool hover;
+        protected virtual Rectangle TextBounds { get { return ClientRectangle; } }
         public SoftButton(){FlatStyle=FlatStyle.Flat;FlatAppearance.BorderSize=0;Cursor=Cursors.Hand;BackColor=Palette.Bg;ForeColor=Palette.Text;SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer,true);}
         protected override void OnMouseEnter(EventArgs e){hover=true;Invalidate();base.OnMouseEnter(e);}protected override void OnMouseLeave(EventArgs e){hover=false;Invalidate();base.OnMouseLeave(e);}
         protected override void OnPaint(PaintEventArgs e)
@@ -23,7 +24,7 @@ namespace MouseStudioV2
             e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;e.Graphics.Clear(BackColor);
             Color c=Primary?Palette.Accent:Chosen?Color.FromArgb(57,50,88):hover?Color.FromArgb(43,50,69):Palette.Card;
             using(GraphicsPath p=Palette.Round(new RectangleF(1,1,Width-3,Height-3),9))using(SolidBrush b=new SolidBrush(c))e.Graphics.FillPath(b,p);
-            TextRenderer.DrawText(e.Graphics,Text,Font,ClientRectangle,Enabled?(Primary?Palette.Bg:ForeColor):Palette.Muted,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);
+            TextRenderer.DrawText(e.Graphics,Text,Font,TextBounds,Enabled?(Primary?Palette.Bg:ForeColor):Palette.Muted,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);
             if(Focused)ControlPaint.DrawFocusRectangle(e.Graphics,new Rectangle(6,6,Width-12,Height-12),Palette.Accent,c);
         }
     }
@@ -78,7 +79,7 @@ namespace MouseStudioV2
         protected override void Dispose(bool disposing){if(disposing){timer.Dispose();if(pointer!=null){pointer.Dispose();pointer=null;}}base.Dispose(disposing);}
     }
 
-    sealed class StudioForm : Form
+    sealed partial class StudioForm : Form
     {
         StudioSettings settings;StudioSettings confirmedSettings;float appliedDpiScale=1;bool customEdited;readonly Dictionary<string,StudioSettings> profileCache=new Dictionary<string,StudioSettings>();readonly Label emptyProfiles=new Label();readonly CursorController controller;readonly EffectsEngine effects=new EffectsEngine();
         readonly NotifyIcon tray=new NotifyIcon();readonly Timer signalTimer=new Timer();
@@ -92,7 +93,7 @@ namespace MouseStudioV2
         public StudioForm(StudioSettings s,EventWaitHandleProxy eventSignals):this(s,eventSignals,AppPreferences.Load(),false,false,""){}
         public StudioForm(StudioSettings s,EventWaitHandleProxy eventSignals,AppPreferences appPreferences,bool startup,bool canApply,string notice)
         {
-            settings=s;confirmedSettings=s.Copy();signals=eventSignals;preferences=appPreferences;startupLaunch=startup;applyOnLaunch=canApply;launchNotice=notice;controller=new CursorController();Text="鼠标指针 · Cursor Studio 2.3";
+            settings=s;confirmedSettings=s.Copy();signals=eventSignals;preferences=appPreferences;startupLaunch=startup;applyOnLaunch=canApply;launchNotice=notice;controller=new CursorController();Text="鼠标指针 · Cursor Studio "+Updates.CurrentVersion.ToString(3);
             AutoScaleMode=AutoScaleMode.None;Font=new Font("Microsoft YaHei UI",14,FontStyle.Regular,GraphicsUnit.Pixel);BackColor=Palette.Bg;ForeColor=Palette.Text;ClientSize=new Size(1140,790);MinimumSize=new Size(900,640);StartPosition=FormStartPosition.CenterScreen;
             Rectangle work=Screen.PrimaryScreen.WorkingArea;MinimumSize=new Size(Math.Min(900,work.Width-24),Math.Min(640,work.Height-24));Size=new Size(Math.Min(Width,work.Width-24),Math.Min(Height,work.Height-24));
             using(Bitmap b=Artwork.Render(0,48,Palette.Accent)){IntPtr h=b.GetHicon();try{Icon=(Icon)Icon.FromHandle(h).Clone();}finally{Native.DestroyIcon(h);}}
@@ -101,7 +102,7 @@ namespace MouseStudioV2
             LabelAt(sidebar,"鼠标指针工作室",23,116,145,24,9,Palette.Muted);
             string[] names={"指针外观","移动与点击特效","我的方案","启动与关闭","使用与恢复"};
             for(int i=0;i<names.Length;i++){int index=i;SoftButton b=ButtonAt(sidebar,names[i],16,181+i*55,152,44,false);b.BackColor=Palette.Side;b.Click+=delegate{ShowPage(index);};nav.Add(b);}
-            LabelAt(sidebar,"2.3 · 本地便携版",24,475,145,26,10,Palette.Muted);LabelAt(sidebar,"快速恢复\nCtrl + Alt + R",24,515,145,56,10,Palette.Muted);
+            LabelAt(sidebar,Updates.CurrentVersion.ToString(3)+" · 本地便携版",24,475,145,26,10,Palette.Muted);LabelAt(sidebar,"快速恢复\nCtrl + Alt + R",24,515,145,56,10,Palette.Muted);
             badge.Location=new Point(20,591);badge.BackColor=Palette.Side;badge.Font=Font;sidebar.Controls.Add(badge);
             Panel main=new Panel{Dock=DockStyle.Fill,Padding=new Padding(28,18,24,12)};Controls.Add(main);main.BringToFront();
             Panel header=new HeaderPanel{Dock=DockStyle.Top,Height=98};main.Controls.Add(header);heading=LabelAt(header,"",10,6,830,42,23,Palette.Text);subtitle=LabelAt(header,"",12,57,830,28,11,Palette.Muted);
@@ -109,6 +110,7 @@ namespace MouseStudioV2
             SoftButton apply=ButtonAt(footer,"应用当前方案",0,4,180,44,true);apply.Click+=delegate{ApplySettings();};
             SoftButton restore=ButtonAt(footer,"恢复原来指针",192,4,166,44,false);restore.Click+=delegate{RestoreSettings();};
             SoftButton hide=ButtonAt(footer,"收起到托盘",370,4,152,44,false);hide.Click+=delegate{MinimizeToTray(true);};
+            InitializeUpdateUi(footer);
             status=LabelAt(footer,"",0,63,850,31,9,Palette.Muted);status.Anchor=AnchorStyles.Top|AnchorStyles.Left|AnchorStyles.Right;
             body.Dock=DockStyle.Fill;body.AutoScroll=true;main.Controls.Add(body);body.BringToFront();
             BuildAppearance();BuildEffects();BuildProfiles();BuildBehavior();BuildHelp();
@@ -167,13 +169,14 @@ namespace MouseStudioV2
             autoApply=Check(p,"启动后自动应用上次记住的设置",18,104,780);autoApply.CheckedChanged+=delegate{if(!loading){preferences.AutoApply=autoApply.Checked;SavePreferences();}};
             startInTray=Check(p,"开机启动时收起到托盘",18,155,780);startInTray.CheckedChanged+=delegate{if(!loading){preferences.StartupInTray=startInTray.Checked;SavePreferences();}};
             LabelAt(p,"开机后台运行；双击托盘图标或重新打开程序即可显示窗口。",20,205,800,30,10,Palette.Muted);
+            checkUpdates=Check(p,"自动检查新版本（提示后，点击刷新图标更新）",18,234,780);checkUpdates.CheckedChanged+=delegate{if(!loading){preferences.CheckUpdates=checkUpdates.Checked;SavePreferences();}};
             LabelAt(p,"关闭窗口",0,270,840,32,14,Palette.Text);LabelAt(p,"点击右上角 × 时",18,326,300,32,11,Palette.Text);
             closeAction=new DarkComboBox{Bounds=new Rectangle(310,326,470,36),AccessibleName="关闭窗口时"};closeAction.Items.AddRange(new object[]{"每次询问（默认最小化到托盘）","直接最小化到托盘","直接退出并恢复指针"});p.Controls.Add(closeAction);
             closeAction.SelectedIndexChanged+=delegate{if(!loading&&closeAction.SelectedIndex>=0){preferences.CloseAction=new string[]{"ask","tray","exit"}[closeAction.SelectedIndex];SavePreferences();}};
             LabelAt(p,"最小化到托盘会继续保留效果；退出程序会恢复原指针。\n托盘右键「退出并恢复」始终可以直接退出。\nWindows 关机或注销时自动恢复并退出，不弹出询问。",18,389,800,94,11,Palette.Muted);
             ButtonAt(p,"恢复每次询问",18,490,220,40,false).Click+=delegate{preferences.CloseAction="ask";SavePreferences();SyncBehavior();};SyncBehavior();
         }
-        void SyncBehavior(){bool before=loading;loading=true;autoStart.Checked=StartupRegistration.IsEnabled(Application.ExecutablePath);autoApply.Checked=preferences.AutoApply;startInTray.Checked=preferences.StartupInTray;closeAction.SelectedIndex=Array.IndexOf(new string[]{"ask","tray","exit"},AppPreferences.ResolveAction(preferences.CloseAction));loading=before;}
+        void SyncBehavior(){bool before=loading;loading=true;autoStart.Checked=StartupRegistration.IsEnabled(Application.ExecutablePath);autoApply.Checked=preferences.AutoApply;checkUpdates.Checked=preferences.CheckUpdates;startInTray.Checked=preferences.StartupInTray;closeAction.SelectedIndex=Array.IndexOf(new string[]{"ask","tray","exit"},AppPreferences.ResolveAction(preferences.CloseAction));loading=before;}
         void SavePreferences(){try{preferences.Save();SetStatus("启动与关闭偏好已保存");}catch(Exception ex){Storage.Log(ex);SetStatus("偏好保存失败，请检查软件文件夹");}}
         void MinimizeToTray(bool notify){FlushSettings();demo.SetAnimation(false);Hide();if(notify)tray.ShowBalloonTip(1800,"鼠标指针","程序仍在托盘运行。双击图标打开；右键可以退出并恢复。",ToolTipIcon.Info);}
         public void RequestExit(bool quiet=false){exitRequested=true;quietExit=quiet;Close();}
@@ -223,7 +226,7 @@ namespace MouseStudioV2
         void SaveProfile(){using(SaveSchemeDialog dialog=new SaveSchemeDialog(settings)){if(dialog.ShowDialog(this)==DialogResult.OK&&PersistProfile(dialog.SchemeName))ShowPage(2);}}
         void LoadProfile(){if(profiles.SelectedItem==null){SetStatus("请先在列表中选择一个方案");return;}StudioSettings loaded=Storage.Load(Path.Combine(Storage.Presets,profiles.SelectedItem+".xml"));if(Storage.LastError.Length>0){MessageBox.Show(this,"所选方案损坏，当前选择保持不变。\n"+Storage.LastError,"载入方案失败");return;}try{Assets.SelectImport(loaded);FlushSettings();settings=loaded;SyncControls();Changed(false);ApplySettings(false,false);ShowPage(0);}catch(Exception ex){MessageBox.Show(this,"自定义图片无法载入："+ex.Message,"载入方案");}}
         void ShowStudio(){Show();WindowState=FormWindowState.Normal;demo.SetAnimation(currentPage==1);Activate();}
-        protected override void OnShown(EventArgs e){base.OnShown(e);BeginInvoke(new Action(delegate{if(applyOnLaunch)ApplySettings(startupLaunch,false);if(!string.IsNullOrEmpty(launchNotice))SetStatus(launchNotice);if(startupLaunch&&preferences.StartupInTray&&string.IsNullOrEmpty(launchNotice)&&(!applyOnLaunch||controller.Applied))MinimizeToTray(false);}));}
+        protected override void OnShown(EventArgs e){base.OnShown(e);StartUpdateChecks();BeginInvoke(new Action(delegate{if(applyOnLaunch)ApplySettings(startupLaunch,false);if(!string.IsNullOrEmpty(launchNotice))SetStatus(launchNotice);if(startupLaunch&&preferences.StartupInTray&&string.IsNullOrEmpty(launchNotice)&&(!applyOnLaunch||controller.Applied))MinimizeToTray(false);}));}
         protected override void OnResize(EventArgs e){base.OnResize(e);if(demo!=null)demo.SetAnimation(Visible&&WindowState!=FormWindowState.Minimized&&currentPage==1);}
         protected override void OnHandleCreated(EventArgs e){base.OnHandleCreated(e);hotkey=Native.RegisterHotKey(Handle,0x4353,0x4003,0x52);}
         protected override void WndProc(ref Message m){if(m.Msg==0x0312&&m.WParam.ToInt32()==0x4353){RestoreSettings();return;}base.WndProc(ref m);}
@@ -239,10 +242,12 @@ namespace MouseStudioV2
             FlushSettings();if(!RestoreSettings(quietExit||e.CloseReason!=CloseReason.UserClosing)&&e.CloseReason==CloseReason.UserClosing&&!quietExit){e.Cancel=true;exitRequested=false;}base.OnFormClosing(e);
         }
         protected override void OnFormClosed(FormClosedEventArgs e){Cleanup();base.OnFormClosed(e);}
-        void Cleanup(){if(cleaned)return;cleaned=true;FlushSettings();if(hotkey&&IsHandleCreated)Native.UnregisterHotKey(Handle,0x4353);signalTimer.Dispose();saveTimer.Dispose();effects.Dispose();if(controller!=null)controller.Dispose();tray.Visible=false;tray.Dispose();}
+        void Cleanup(){if(cleaned)return;cleaned=true;StopUpdateChecks();FlushSettings();if(hotkey&&IsHandleCreated)Native.UnregisterHotKey(Handle,0x4353);signalTimer.Dispose();saveTimer.Dispose();effects.Dispose();if(controller!=null)controller.Dispose();tray.Visible=false;tray.Dispose();}
         protected override void Dispose(bool disposing){if(disposing)Cleanup();base.Dispose(disposing);}
     }
 }
+
+
 
 
 

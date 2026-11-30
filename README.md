@@ -2,18 +2,26 @@
 
 一个轻量的 Windows 鼠标外观与特效工具。选择喜欢的造型和配色，搭配拖尾、跟随光圈与点击涟漪，再把自己的搭配保存为方案。
 
-**当前版本：2.3.0 · 中文界面 · Windows 便携版 · MIT 许可**
+**当前版本：2.4.0 · 中文界面 · Windows 便携版 · MIT 许可**
 
 ![150% DPI 界面](docs/screenshots/main-150.png)
 
 ## 下载与运行
 
-到本仓库的 **[Releases 下载页面](https://github.com/ZGHU26/cursor-studio/releases/latest)**，下载 `CursorStudio-2.3.0-Windows.zip`，解压后双击 `MouseStudio.exe`。
+到本仓库的 **[Releases 下载页面](https://github.com/ZGHU26/cursor-studio/releases/latest)**，下载 `CursorStudio-2.4.0-Windows.zip`，解压后双击 `MouseStudio.exe`。
 
 - 面向 Windows 10 / 11，需已安装 .NET Framework 4.8。
-- 不需要安装程序，不需要联网或注册账号。
+- 不需要安装程序，使用鼠标功能不需要联网或注册账号；检查更新需要访问 GitHub。
 - 程序和数据保存在同一个文件夹中，移动时请一起移动。请放在可写目录，不要放入 Program Files 或只读共享目录。
 - 发布页附有 `SHA256SUMS.txt`，可用于核对下载文件。
+
+## 应用内一键更新
+
+发现新版本时，窗口右下角的刷新按钮会变为 **更新到 x.y.z**。点击后自动下载、校验、更新并重新打开，保留个人配置、收藏和图片。无需手动解压或运行安装程序。
+
+默认启动时和运行中每 6 小时检查一次；可在「启动与关闭」中关闭自动检查，手动刷新仍可使用。更新只在点击后开始。
+
+2.3 及更早版本没有更新器，需手动换到本版一次，此后即可应用内更新。更多说明见 [更新与发布](docs/UPDATING.md)。
 
 ## 可以做什么
 
@@ -121,7 +129,8 @@ Get-Content .\test-results\test-result.txt
 **English:** A portable Windows cursor customization app with custom shapes and colors, PNG/CUR import, colored trails, click ripples, saved presets, tray mode, and cursor recovery. The current interface is Chinese. Download the portable build from Releases, or build the C# source on Windows.
 
 
-## 2.3 修复范围
+## 历史修复范围
 
 见 [评审处理记录](docs/REVIEW-2.3.md)：取消回滚、系统拖尾快照、测试隔离、150% DPI 验证，以及尚未实现的后续项目。
+
 

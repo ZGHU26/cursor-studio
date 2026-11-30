@@ -150,6 +150,7 @@ namespace MouseStudioV2
         string sessionId;
         uint trails; EventWaitHandle active,ready; Process watcher; bool applied,disposed;
         public bool Applied{get{return applied;}}
+        public int GuardProcessId{get{try{return watcher!=null&&!watcher.HasExited?watcher.Id:0;}catch{return 0;}}}
 #if TEST_BUILD
         internal void KillGuardForTest(){if(watcher!=null&&!watcher.HasExited){watcher.Kill();watcher.WaitForExit();}}
 #endif

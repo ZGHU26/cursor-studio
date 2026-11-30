@@ -17,6 +17,7 @@ namespace MouseStudioV2
     {
         [STAThread] static int Main(string[] args)
         {
+            if(args.Length==2&&args[0]=="--install-update")return Updates.Install(args[1]);
             DpiSupport.Initialize();
             if(args.Length>0&&(args[0]=="--watch"||args[0]=="--crash-probe"||args[0]=="--orphan-probe")){string recoveryData=Environment.GetEnvironmentVariable("CURSORSTUDIO_RECOVERY_DATA");if(!string.IsNullOrEmpty(recoveryData))Storage.UseIsolatedData(recoveryData);}
             if(args.Length==1&&(args[0]=="--enable-startup"||args[0]=="--disable-startup")){try{StartupRegistration.SetEnabled(args[0]=="--enable-startup",Application.ExecutablePath);return 0;}catch(Exception ex){Storage.Log(ex);return 1;}}
@@ -60,3 +61,4 @@ namespace MouseStudioV2
         }
     }
 }
+

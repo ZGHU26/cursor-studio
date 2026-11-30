@@ -1,0 +1,41 @@
+name: Publish version release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag (for example v2.5.0)
+        required: true
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - name: Test
+        shell: pwsh
+        run: ./src/test.ps1 -ResultDirectory "$env:RUNNER_TEMP/cursor-release-tests"
+      - name: Package
+        shell: pwsh
+        run: ./scripts/package.ps1 -OutputDirectory ./dist
+      - name: Publish complete release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = $env:RELEASE_TAG.TrimStart('v')
+          $package = Join-Path ./dist "CursorStudio-$version-Windows.zip"
+          if (-not (Test-Path -LiteralPath $package)) { throw 'Tag and AssemblyInfo version do not match.' }
+          & gh release view $env:RELEASE_TAG --json url 2>$null
+          if ($LASTEXITCODE -eq 0) { Write-Output 'This release already exists.'; exit 0 }
+          $files = Get-ChildItem -LiteralPath ./dist -File | Select-Object -ExpandProperty FullName
+          & gh release create $env:RELEASE_TAG @files --draft --verify-tag --generate-notes --title "Cursor Studio $version"
+          if ($LASTEXITCODE -ne 0) { throw 'Release creation failed' }
+          & gh release edit $env:RELEASE_TAG --draft=false --latest
+          if ($LASTEXITCODE -ne 0) { throw 'Release publication failed' }

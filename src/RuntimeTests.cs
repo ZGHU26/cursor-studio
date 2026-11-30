@@ -24,7 +24,7 @@ namespace MouseStudioV2
             try
             {
                 DpiSupport.Initialize();Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
-                TestPreferences();TestCommands();TestLaunchSettings();TestDialog();TestLifecycle();TestSavedLibrary();TestCancelAndJournal();
+                TestPreferences();TestCommands();TestLaunchSettings();TestDialog();TestLifecycle();TestSavedLibrary();TestCancelAndJournal();UpdateTests.Run();Pass("updater metadata / hash source validation / zip traversal rejection / rollback / parent wait / restart / settings preservation");
                 log.Add("SUCCESS "+DateTime.Now.ToString("s"));File.WriteAllLines(output,log.ToArray(),Encoding.UTF8);return 0;
             }
             catch(Exception ex){log.Add("FAIL "+ex);File.WriteAllLines(output,log.ToArray(),Encoding.UTF8);return 1;}
@@ -146,4 +146,5 @@ namespace MouseStudioV2
         }
     }
 }
+
 

@@ -6,7 +6,7 @@ $testBin = Join-Path $ResultDirectory 'bin'
 & "$PSScriptRoot\build.ps1" -OutputDirectory $testBin -TestBuild
 $compiler = @('Microsoft.NET\Framework64\v4.0.30319\csc.exe','Microsoft.NET\Framework\v4.0.30319\csc.exe') | ForEach-Object { Join-Path $env:WINDIR $_ } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
 $sources = Get-ChildItem -LiteralPath $PSScriptRoot -Filter '*.cs' | Select-Object -ExpandProperty FullName
-& $compiler /nologo /target:winexe /main:MouseStudioV2.RuntimeTests /define:TEST_BUILD /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:System.Core.dll /win32manifest:"$PSScriptRoot\app.manifest" /out:"$testBin\RuntimeTests.exe" @sources
+& $compiler /nologo /target:winexe /main:MouseStudioV2.RuntimeTests /define:TEST_BUILD /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:System.Core.dll /reference:System.Web.Extensions.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll /win32manifest:"$PSScriptRoot\app.manifest" /out:"$testBin\RuntimeTests.exe" @sources
 if ($LASTEXITCODE -ne 0) { throw 'Runtime test compilation failed' }
 Copy-Item -LiteralPath "$PSScriptRoot\app.config" -Destination "$testBin\RuntimeTests.exe.config"
 $native = Join-Path $ResultDirectory 'native'
@@ -21,3 +21,4 @@ if ($Integration) {
 Get-Content "$native\test-result.txt"
 Get-Content "$ResultDirectory\runtime-result.txt"
 Write-Output "Results: $ResultDirectory"
+
