@@ -1,0 +1,7 @@
+PASS AppPreferences roundtrip, corrupt primary/backup fallback, invalid action normalization
+PASS StartupRegistration.Command quotes Chinese/space path; no registry writes invoked
+PASS launch retains latest settings and color, rejects damaged current configuration, migrates legacy settings
+PASS CloseChoiceDialog safe default, Enter to tray, Escape to cancel, explicit exit and remember-choice
+PASS StudioForm tray close retains resources, RequestExit disposes, direct Dispose cleans up, shutdown bypasses prompt, ask selects tray
+PASS save dialog keep-only option; named color preset persisted, listed, selected, independent from later changes
+SUCCESS 2026-11-30T11:17:19

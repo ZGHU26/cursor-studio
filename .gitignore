@@ -1,0 +1,14 @@
+# Personal application state and imported user images
+数据/
+**/数据/
+# Local build and test output
+*.exe
+*.dll
+*.pdb
+*.zip
+*.tmp
+*.bak
+test-results/
+bin/
+obj/
+.vs/

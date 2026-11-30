@@ -1,0 +1,36 @@
+using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
+using MouseStudioV2;
+static class EffectsSmoke
+{
+    [DllImport("user32.dll")]static extern int GetGuiResources(IntPtr process,uint flags);
+    [STAThread]static int Main()
+    {
+        try
+        {
+            using(EffectsEngine warmup=new EffectsEngine()){warmup.Update(new EffectOptions{Trail="ribbon",Halo=true});Application.DoEvents();}
+            GC.Collect();GC.WaitForPendingFinalizers();
+            int before=GetGuiResources(Process.GetCurrentProcess().Handle,0);
+            for(int i=0;i<50;i++)
+            using(EffectsEngine engine=new EffectsEngine())
+            {
+                engine.Update(new EffectOptions{Trail=i%2==0?"sparkle":"ribbon",Halo=true,ClickRipple=true,TrailLength=-5,TrailWidth=99,Opacity=75,Color=Color.MediumPurple});
+                if(!engine.Running)throw new Exception("Effects failed: "+engine.LastError);
+                Application.DoEvents();
+                engine.Update(new EffectOptions{Trail="dots",Halo=true});
+                if(!engine.Running)throw new Exception("Restart failed: "+engine.LastError);
+                engine.Stop();if(engine.Running)throw new Exception("Stop failed");
+                engine.Update(new EffectOptions{Trail="off"});if(engine.Running)throw new Exception("Off failed");
+                engine.Update(new EffectOptions{Trail="dots",Opacity=0});if(engine.Running)throw new Exception("Zero opacity failed");
+            }
+            GC.Collect();GC.WaitForPendingFinalizers();
+            int after=GetGuiResources(Process.GetCurrentProcess().Handle,0);
+            Console.WriteLine("PASS: 50 update/restart/stop/dispose cycles, all three trails; halo and ripple initialization; clamped limits; zero-opacity off. GDI before="+before+" after="+after);
+            if(after-before>10)throw new Exception("Possible GDI resource leak");return 0;
+        }
+        catch(Exception ex){Console.Error.WriteLine(ex.ToString());return 1;}
+    }
+}

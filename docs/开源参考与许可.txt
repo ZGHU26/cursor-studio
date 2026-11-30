@@ -1,0 +1,40 @@
+Cursor Studio 2.0 · GitHub 参考记录
+研究日期：2026-11-30
+
+本软件为独立 C# / Win32 实现。下列项目作为设计和架构参考，
+没有作为额外安装依赖，不分发其二进制、图标或指针主题素材。
+
+1. Microsoft PowerToys / MouseHighlighter（MIT）
+https://github.com/microsoft/PowerToys
+https://github.com/microsoft/PowerToys/blob/main/src/modules/MouseUtils/MouseHighlighter/MouseHighlighter.cpp
+https://github.com/microsoft/PowerToys/blob/main/LICENSE
+参考：透明、置顶、点击穿透的覆盖层；左右键点击反馈；有界事件/效果；
+点击效果淡出；确定释放系统图形资源。
+
+2. Bibata Cursor（GPL-3.0）
+https://github.com/ful1e5/Bibata_Cursor
+https://github.com/ful1e5/Bibata_Cursor/blob/main/configs/normal/win_rg.build.toml
+https://github.com/ful1e5/Bibata_Cursor/blob/main/LICENSE
+参考：清晰轮廓、高对比配色、多种尺寸、不同角色各自设置热点。
+未复制 Bibata 的 SVG/CUR 素材；本软件内置图形由代码独立绘制。
+
+3. tholman/cursor-effects
+https://github.com/tholman/cursor-effects
+https://github.com/tholman/cursor-effects/blob/master/src/fairyDustCursor.js
+参考：星尘视觉、粒子有限寿命、无活动时减少绘制、统一停止释放。
+它属于网页效果；本软件的系统覆盖层为 Windows 原生实现。
+
+4. n3o59hf/MouseTrails
+https://github.com/n3o59hf/MouseTrails
+https://github.com/n3o59hf/MouseTrails/blob/main/src/overlay.rs
+https://github.com/n3o59hf/MouseTrails/blob/main/src/effects.rs
+参考通用设计：路径插值、长跳跃断线、轨迹点数限制、空闲不提交绘制。
+本轮没有找到其明确许可声明，因此没有复制源码或分发二进制。
+
+Microsoft 原生接口文档
+https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setsystemcursor
+https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-updatelayeredwindow
+https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-createiconindirect
+
+本软件原创源码采用随附 LICENSE.txt 中的 MIT 许可。
+上述参考项目的各自版权与许可归原作者，不因本软件而改变。
