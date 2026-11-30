@@ -1,0 +1,31 @@
+using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Collections.Generic;
+class IconBuilder
+{
+    static void Main(string[] args)
+    {
+        int[] sizes={16,24,32,48,64,128,256};var images=new List<byte[]>();
+        foreach(int size in sizes)using(Bitmap b=new Bitmap(size,size,PixelFormat.Format32bppArgb))
+        {
+            using(Graphics g=Graphics.FromImage(b))
+            {
+                g.SmoothingMode=SmoothingMode.AntiAlias;g.ScaleTransform(size/64f,size/64f);g.Clear(Color.Transparent);
+                using(SolidBrush bg=new SolidBrush(Color.FromArgb(29,26,50)))g.FillEllipse(bg,1,1,62,62);
+                PointF[] points={new PointF(19,10),new PointF(19,48),new PointF(29,39),new PointF(38,55),new PointF(46,50),new PointF(37,35),new PointF(51,34)};
+                using(SolidBrush brush=new SolidBrush(Color.FromArgb(179,158,255)))g.FillPolygon(brush,points);
+                using(Pen pen=new Pen(Color.White,1.5f))g.DrawLines(pen,new PointF[]{points[1],points[0],points[6]});
+            }
+            using(MemoryStream m=new MemoryStream()){b.Save(m,ImageFormat.Png);images.Add(m.ToArray());}
+        }
+        using(BinaryWriter w=new BinaryWriter(File.Create(args[0])))
+        {
+            w.Write((ushort)0);w.Write((ushort)1);w.Write((ushort)sizes.Length);int offset=6+16*sizes.Length;
+            for(int i=0;i<sizes.Length;i++){w.Write((byte)(sizes[i]==256?0:sizes[i]));w.Write((byte)(sizes[i]==256?0:sizes[i]));w.Write((byte)0);w.Write((byte)0);w.Write((ushort)1);w.Write((ushort)32);w.Write(images[i].Length);w.Write(offset);offset+=images[i].Length;}
+            foreach(byte[] data in images)w.Write(data);
+        }
+    }
+}

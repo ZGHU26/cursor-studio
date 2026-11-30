@@ -2,15 +2,17 @@
 
 一个轻量的 Windows 鼠标外观与特效工具。选择喜欢的造型和配色，搭配拖尾、跟随光圈与点击涟漪，再把自己的搭配保存为方案。
 
-**当前版本：2.2.0 · 中文界面 · Windows 便携版 · MIT 许可**
+**当前版本：2.3.0 · 中文界面 · Windows 便携版 · MIT 许可**
+
+![150% DPI 界面](docs/screenshots/main-150.png)
 
 ## 下载与运行
 
-到本仓库的 **[Releases 下载页面](https://github.com/ZGHU26/cursor-studio/releases/latest)**，下载 `CursorStudio-2.2.0-Windows.zip`，解压后双击 `MouseStudio.exe`。
+到本仓库的 **[Releases 下载页面](https://github.com/ZGHU26/cursor-studio/releases/latest)**，下载 `CursorStudio-2.3.0-Windows.zip`，解压后双击 `MouseStudio.exe`。
 
-- 面向 Windows 10 / 11，需已安装 .NET Framework 4.x。
+- 面向 Windows 10 / 11，需已安装 .NET Framework 4.8。
 - 不需要安装程序，不需要联网或注册账号。
-- 程序和数据保存在同一个文件夹中，移动时请一起移动。
+- 程序和数据保存在同一个文件夹中，移动时请一起移动。请放在可写目录，不要放入 Program Files 或只读共享目录。
 - 发布页附有 `SHA256SUMS.txt`，可用于核对下载文件。
 
 ## 可以做什么
@@ -35,6 +37,7 @@
 3. 点击「应用当前方案」。修改过搭配时，会询问是否保存。
 4. 选择「保存到我的方案」并命名，之后可以在「我的方案」中直接选用。
 5. 也可以选择「仅记住当前设置」，应用并保留设置，不增加收藏。
+6. 选择「取消」会撤回本次修改，同时回滚已记住的配置，下次启动不会启用被取消的搭配。
 
 精选搭配和已有收藏可以直接载入使用，不会每次重复要求命名。
 
@@ -80,7 +83,7 @@ CursorStudio/
 .\src\build.ps1
 ```
 
-构建脚本使用系统 .NET Framework C# 编译器，生成仓库根目录的 `MouseStudio.exe`。
+构建脚本自动查找 32/64 位系统编译器，嵌入版本、图标与 PerMonitorV2 清单，生成 `MouseStudio.exe` 和配套 `.config` 文件。请保留两个文件。
 
 运行不改变系统指针的检查：
 
@@ -90,6 +93,14 @@ Get-Content .\test-results\test-result.txt
 ```
 
 `--integration-test` 会短暂修改系统指针并自动恢复，请与日常使用分开执行。更多测试信息见 [验证说明](docs/TESTING.md)。
+
+一键运行普通测试（不会修改生产数据）：
+
+```powershell
+.\src\test.ps1
+```
+
+真实系统恢复测试需显式传入 `-Integration`。发布打包使用 `.\scripts\package.ps1`，只包含允许发布的文件。
 
 ## 使用范围
 
@@ -108,4 +119,9 @@ Get-Content .\test-results\test-result.txt
 ---
 
 **English:** A portable Windows cursor customization app with custom shapes and colors, PNG/CUR import, colored trails, click ripples, saved presets, tray mode, and cursor recovery. The current interface is Chinese. Download the portable build from Releases, or build the C# source on Windows.
+
+
+## 2.3 修复范围
+
+见 [评审处理记录](docs/REVIEW-2.3.md)：取消回滚、系统拖尾快照、测试隔离、150% DPI 验证，以及尚未实现的后续项目。
 

@@ -1,9 +1,0 @@
-PASS 24 built-in native cursors: dimensions, hotspots, transparency mask
-PASS premultiplied BGRA and alpha-derived AND mask; invalid hotspot and invisible input rejected
-PASS non-square PNG letterboxing and CUR export/import hotspot round-trip
-PASS atomic settings replacement, previous-version backup, orphan temporary file, corrupt settings fallback, normalization
-INFO resource delta GDI=0 USER=0
-PASS 400 cursor create/read/destroy cycles; resource counters checked when available
-PASS watchdog ready handshake and restoration after forced child-process termination
-PASS system apply/restore: normal/link role isolation and original cursor/trail restoration
-SUCCESS 2026-11-30T11:12:37

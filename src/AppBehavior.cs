@@ -12,6 +12,7 @@ namespace MouseStudioV2
     // Loading a visual preset must never change login or close preferences.
     public sealed class AppPreferences
     {
+        public int Version=3;
         public bool AutoApply=true;
         public bool StartupInTray=true;
         public string CloseAction="ask";
@@ -120,7 +121,7 @@ namespace MouseStudioV2
         public static string ResolveAction(string action){return AppPreferences.ResolveAction(action);}
         public CloseChoiceDialog()
         {
-            Text="关闭窗口";ClientSize=new Size(530,332);BackColor=Palette.Bg;ForeColor=Palette.Text;
+            AutoScaleMode=AutoScaleMode.None;Text="关闭窗口";ClientSize=new Size(530,332);BackColor=Palette.Bg;ForeColor=Palette.Text;
             Font=new Font("Microsoft YaHei UI",14,FontStyle.Regular,GraphicsUnit.Pixel);
             FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;MinimizeBox=false;
             StartPosition=FormStartPosition.CenterParent;ShowInTaskbar=false;
@@ -134,7 +135,7 @@ namespace MouseStudioV2
             toTray.Click+=delegate{Choose("tray");};quit.Click+=delegate{Choose("exit");};
             cancel.Click+=delegate{Choice="cancel";DialogResult=DialogResult.Cancel;Close();};
             AcceptButton=toTray;CancelButton=cancel;
-            Shown+=delegate{toTray.Focus();};
+            DpiSupport.ScaleForm(this);Shown+=delegate{toTray.Focus();};
         }
         void Choose(string value){Choice=value;RememberChoice=remember.Checked;DialogResult=DialogResult.OK;Close();}
         void AddLabel(string text,int x,int y,int width,int height,float pixels,Color color)
@@ -149,3 +150,4 @@ namespace MouseStudioV2
         }
     }
 }
+

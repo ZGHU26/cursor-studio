@@ -33,11 +33,11 @@ namespace MouseStudioV2
         public ShapeCard(int style){Style=style;Size=new Size(126,142);TabStop=true;Cursor=Cursors.Hand;AccessibleName=Artwork.Names[style];DoubleBuffered=true;}
         protected override void OnPaint(PaintEventArgs e)
         {
-            Graphics g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;g.Clear(Parent.BackColor);
+            float dpi=DpiSupport.ForControl(this);Graphics g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;g.Clear(Parent.BackColor);
             using(GraphicsPath p=Palette.Round(new RectangleF(1,1,Width-3,Height-3),12))using(SolidBrush b=new SolidBrush(Chosen?Color.FromArgb(46,40,72):Palette.Card))using(Pen pen=new Pen(Chosen?Accent:Palette.Line,Chosen?2:1)){g.FillPath(b,p);g.DrawPath(pen,p);}
-            using(Bitmap b=Artwork.Render(Style,48,Accent))g.DrawImageUnscaled(b,(Width-48)/2,22);
-            TextRenderer.DrawText(g,Artwork.Names[Style],Font,new Rectangle(0,87,Width,24),Palette.Text,TextFormatFlags.HorizontalCenter);
-            TextRenderer.DrawText(g,Chosen?"● 已选择":"点击选择",Font,new Rectangle(0,114,Width,20),Chosen?Accent:Palette.Muted,TextFormatFlags.HorizontalCenter);
+            using(Bitmap b=Artwork.Render(Style,(int)(48*dpi),Accent))g.DrawImageUnscaled(b,(Width-b.Width)/2,(int)(22*dpi));
+            TextRenderer.DrawText(g,Artwork.Names[Style],Font,new Rectangle(0,(int)(87*dpi),Width,(int)(24*dpi)),Palette.Text,TextFormatFlags.HorizontalCenter);
+            TextRenderer.DrawText(g,Chosen?"● 已选择":"点击选择",Font,new Rectangle(0,(int)(114*dpi),Width,(int)(20*dpi)),Chosen?Accent:Palette.Muted,TextFormatFlags.HorizontalCenter);
             if(Focused)ControlPaint.DrawFocusRectangle(g,new Rectangle(6,6,Width-12,Height-12));
         }
         protected override void OnKeyDown(KeyEventArgs e){base.OnKeyDown(e);if(e.KeyCode==Keys.Enter||e.KeyCode==Keys.Space){OnClick(EventArgs.Empty);e.Handled=true;}}
@@ -48,16 +48,16 @@ namespace MouseStudioV2
         public PointerPreview(){DoubleBuffered=true;BackColor=Palette.Side;Cursor=Cursors.Cross;}
         protected override void OnPaint(PaintEventArgs e)
         {
-            Graphics g=e.Graphics;g.Clear(BackColor);using(Pen p=new Pen(Color.FromArgb(34,42,61))){for(int x=0;x<Width;x+=20)g.DrawLine(p,x,0,x,Height);for(int y=0;y<Height;y+=20)g.DrawLine(p,0,y,Width,y);}
-            if(Settings==null)return;int size=112,left=(Width-size)/2;
-            using(Bitmap b=Artwork.Render(Settings.Style,size,Color.FromArgb(Settings.Accent)))g.DrawImageUnscaled(b,left,35);
-            Point h=Artwork.Hotspot(Settings.Style,size);using(Pen p=new Pen(Color.FromArgb(255,204,109),1.5f)){g.DrawEllipse(p,left+h.X-4,35+h.Y-4,8,8);g.DrawLine(p,left+h.X-7,35+h.Y,left+h.X+7,35+h.Y);g.DrawLine(p,left+h.X,35+h.Y-7,left+h.X,35+h.Y+7);}
-            TextRenderer.DrawText(g,Artwork.Name(Settings.Style),Font,new Rectangle(0,170,Width,24),Palette.Text,TextFormatFlags.HorizontalCenter);
-            TextRenderer.DrawText(g,Settings.Style==8?"点击图片设置点击位置":"金色十字 = 点击位置",Font,new Rectangle(0,200,Width,24),Palette.Muted,TextFormatFlags.HorizontalCenter);
+            float dpi=DpiSupport.ForControl(this);Graphics g=e.Graphics;g.Clear(BackColor);using(Pen p=new Pen(Color.FromArgb(34,42,61))){for(int x=0;x<Width;x+=20)g.DrawLine(p,x,0,x,Height);for(int y=0;y<Height;y+=20)g.DrawLine(p,0,y,Width,y);}
+            if(Settings==null)return;int size=(int)(112*dpi),left=(Width-size)/2;
+            using(Bitmap b=Artwork.Render(Settings.Style,size,Color.FromArgb(Settings.Accent)))g.DrawImageUnscaled(b,left,(int)(35*dpi));
+            Point h=Artwork.Hotspot(Settings.Style,size);using(Pen p=new Pen(Color.FromArgb(255,204,109),1.5f)){g.DrawEllipse(p,left+h.X-4,(int)(35*dpi)+h.Y-4,8,8);g.DrawLine(p,left+h.X-7,(int)(35*dpi)+h.Y,left+h.X+7,(int)(35*dpi)+h.Y);g.DrawLine(p,left+h.X,(int)(35*dpi)+h.Y-7,left+h.X,(int)(35*dpi)+h.Y+7);}
+            TextRenderer.DrawText(g,Artwork.Name(Settings.Style),Font,new Rectangle(0,(int)(170*dpi),Width,(int)(24*dpi)),Palette.Text,TextFormatFlags.HorizontalCenter);
+            TextRenderer.DrawText(g,Settings.Style==8?"点击图片设置点击位置":"金色十字 = 点击位置",Font,new Rectangle(0,(int)(200*dpi),Width,(int)(24*dpi)),Palette.Muted,TextFormatFlags.HorizontalCenter);
         }
         protected override void OnMouseClick(MouseEventArgs e)
         {
-            base.OnMouseClick(e);int x=e.X-(Width-112)/2,y=e.Y-35;if(Settings!=null&&Settings.Style==8&&x>=0&&y>=0&&x<112&&y<112){Settings.HotX=x/112f;Settings.HotY=y/112f;Artwork.ImportedHot=new PointF(Settings.HotX,Settings.HotY);Invalidate();if(HotspotChanged!=null)HotspotChanged(this,EventArgs.Empty);}
+            base.OnMouseClick(e);float dpi=DpiSupport.ForControl(this);int size=(int)(112*dpi),x=e.X-(Width-size)/2,y=e.Y-(int)(35*dpi);if(Settings!=null&&Settings.Style==8&&x>=0&&y>=0&&x<size&&y<size){Settings.HotX=x/(float)size;Settings.HotY=y/(float)size;Artwork.ImportedHot=new PointF(Settings.HotX,Settings.HotY);Invalidate();if(HotspotChanged!=null)HotspotChanged(this,EventArgs.Empty);}
         }
     }
     class EffectPreview : Control
@@ -80,7 +80,7 @@ namespace MouseStudioV2
 
     sealed class StudioForm : Form
     {
-        StudioSettings settings;bool customEdited;readonly Dictionary<string,StudioSettings> profileCache=new Dictionary<string,StudioSettings>();readonly Label emptyProfiles=new Label();readonly CursorController controller;readonly EffectsEngine effects=new EffectsEngine();
+        StudioSettings settings;StudioSettings confirmedSettings;float appliedDpiScale=1;bool customEdited;readonly Dictionary<string,StudioSettings> profileCache=new Dictionary<string,StudioSettings>();readonly Label emptyProfiles=new Label();readonly CursorController controller;readonly EffectsEngine effects=new EffectsEngine();
         readonly NotifyIcon tray=new NotifyIcon();readonly Timer signalTimer=new Timer();
         readonly Panel body=new Panel();readonly Label status=new Label(),heading=new Label(),subtitle=new Label();
         readonly ShapeCard[] shapes=new ShapeCard[8]; readonly PointerPreview preview=new PointerPreview();readonly EffectPreview demo=new EffectPreview();
@@ -88,11 +88,11 @@ namespace MouseStudioV2
         readonly EventWaitHandleProxy signals; bool loading,hotkey,exitRequested,quietExit,cleaned,savePending,closingPrompt;string saveWarning="";
         readonly Timer saveTimer=new Timer();readonly AppPreferences preferences;readonly bool startupLaunch,applyOnLaunch;readonly string launchNotice;StudioSettings appliedSettings;
         readonly StatusBadge badge=new StatusBadge();CheckBox autoStart,autoApply,startInTray;ComboBox closeAction;int currentPage;
-        TrackBar size,trailLength,trailWidth,opacity;CheckBox links,halo,ripple;ComboBox trailType;
+        TrackBar size,trailLength,trailWidth,opacity;CheckBox links,halo,ripple,autoDpi;ComboBox trailType;
         public StudioForm(StudioSettings s,EventWaitHandleProxy eventSignals):this(s,eventSignals,AppPreferences.Load(),false,false,""){}
         public StudioForm(StudioSettings s,EventWaitHandleProxy eventSignals,AppPreferences appPreferences,bool startup,bool canApply,string notice)
         {
-            settings=s;signals=eventSignals;preferences=appPreferences;startupLaunch=startup;applyOnLaunch=canApply;launchNotice=notice;controller=new CursorController();Text="鼠标指针 · Cursor Studio 2.2";
+            settings=s;confirmedSettings=s.Copy();signals=eventSignals;preferences=appPreferences;startupLaunch=startup;applyOnLaunch=canApply;launchNotice=notice;controller=new CursorController();Text="鼠标指针 · Cursor Studio 2.3";
             AutoScaleMode=AutoScaleMode.None;Font=new Font("Microsoft YaHei UI",14,FontStyle.Regular,GraphicsUnit.Pixel);BackColor=Palette.Bg;ForeColor=Palette.Text;ClientSize=new Size(1140,790);MinimumSize=new Size(900,640);StartPosition=FormStartPosition.CenterScreen;
             Rectangle work=Screen.PrimaryScreen.WorkingArea;MinimumSize=new Size(Math.Min(900,work.Width-24),Math.Min(640,work.Height-24));Size=new Size(Math.Min(Width,work.Width-24),Math.Min(Height,work.Height-24));
             using(Bitmap b=Artwork.Render(0,48,Palette.Accent)){IntPtr h=b.GetHicon();try{Icon=(Icon)Icon.FromHandle(h).Clone();}finally{Native.DestroyIcon(h);}}
@@ -101,7 +101,7 @@ namespace MouseStudioV2
             LabelAt(sidebar,"鼠标指针工作室",23,116,145,24,9,Palette.Muted);
             string[] names={"指针外观","移动与点击特效","我的方案","启动与关闭","使用与恢复"};
             for(int i=0;i<names.Length;i++){int index=i;SoftButton b=ButtonAt(sidebar,names[i],16,181+i*55,152,44,false);b.BackColor=Palette.Side;b.Click+=delegate{ShowPage(index);};nav.Add(b);}
-            LabelAt(sidebar,"2.2 · 本地便携版",24,475,145,26,10,Palette.Muted);LabelAt(sidebar,"快速恢复\nCtrl + Alt + R",24,515,145,56,10,Palette.Muted);
+            LabelAt(sidebar,"2.3 · 本地便携版",24,475,145,26,10,Palette.Muted);LabelAt(sidebar,"快速恢复\nCtrl + Alt + R",24,515,145,56,10,Palette.Muted);
             badge.Location=new Point(20,591);badge.BackColor=Palette.Side;badge.Font=Font;sidebar.Controls.Add(badge);
             Panel main=new Panel{Dock=DockStyle.Fill,Padding=new Padding(28,18,24,12)};Controls.Add(main);main.BringToFront();
             Panel header=new HeaderPanel{Dock=DockStyle.Top,Height=98};main.Controls.Add(header);heading=LabelAt(header,"",10,6,830,42,23,Palette.Text);subtitle=LabelAt(header,"",12,57,830,28,11,Palette.Muted);
@@ -113,9 +113,9 @@ namespace MouseStudioV2
             body.Dock=DockStyle.Fill;body.AutoScroll=true;main.Controls.Add(body);body.BringToFront();
             BuildAppearance();BuildEffects();BuildProfiles();BuildBehavior();BuildHelp();
             ContextMenuStrip menu=new ContextMenuStrip();menu.Items.Add("打开鼠标指针",null,delegate{ShowStudio();});menu.Items.Add("恢复原来指针",null,delegate{RestoreSettings();});menu.Items.Add("退出并恢复",null,delegate{RequestExit();});tray.Icon=Icon;tray.Text="鼠标指针 · Cursor Studio";tray.Visible=true;tray.ContextMenuStrip=menu;tray.DoubleClick+=delegate{ShowStudio();};
-            signalTimer.Interval=350;signalTimer.Tick+=delegate{if(signals.Activate.WaitOne(0))ShowStudio();if(signals.Restore.WaitOne(0)&&RestoreSettings())signals.RestoreDone.Set();if(effects.LastError!=null){string error=effects.LastError;effects.Update(new EffectOptions());SetStatus("特效已停止："+error);}};signalTimer.Start();
+            signalTimer.Interval=350;signalTimer.Tick+=delegate{if(signals.Activate.WaitOne(0))ShowStudio();if(signals.Restore.WaitOne(0)&&RestoreSettings(true))signals.RestoreDone.Set();if(controller.Applied&&appliedSettings!=null&&appliedSettings.AutoDpi&&Math.Abs(appliedDpiScale-DpiSupport.PointerScale())>.01f){try{controller.Apply(appliedSettings);appliedDpiScale=DpiSupport.PointerScale();}catch(Exception ex){Storage.Log(ex);}}if(effects.LastError!=null){string error=effects.LastError;effects.Update(new EffectOptions());SetStatus("特效已停止："+error);}};signalTimer.Start();
             saveTimer.Interval=350;saveTimer.Tick+=delegate{FlushSettings();};
-            SyncControls();ShowPage(0);SetStatus("已加载上次选择 · 点击「应用当前方案」启用");
+            SyncControls();ShowPage(0);SetStatus("已加载上次选择 · 点击「应用当前方案」启用");DpiSupport.ScaleForm(this);
         }
         Label LabelAt(Control parent,string text,int x,int y,int w,int h,float size,Color color){Label l=new Label{Text=text,Bounds=new Rectangle(x,y,w,h),ForeColor=color,Font=new Font(Font.FontFamily,size*1.5f,FontStyle.Regular,GraphicsUnit.Pixel),AutoEllipsis=true};parent.Controls.Add(l);return l;}
         SoftButton ButtonAt(Control parent,string text,int x,int y,int w,int h,bool primary){SoftButton b=new SoftButton{Text=text,Bounds=new Rectangle(x,y,w,h),Font=Font,Primary=primary};parent.Controls.Add(b);return b;}
@@ -132,7 +132,7 @@ namespace MouseStudioV2
             ButtonAt(p,"＋ 导入自己的 PNG / CUR",0,361,308,42,false).Click+=delegate{Import();};ButtonAt(p,"导出 CUR 指针",320,361,214,42,false).Click+=delegate{Export();};
             LabelAt(p,"导入图片保留原色；可在右侧图片上点选点击位置。",0,416,540,27,9,Palette.Muted);
             links=Check(p,"链接上也使用所选造型",0,453,530);links.CheckedChanged+=delegate{if(!loading){settings.LinkShape=links.Checked;Changed();}};
-            LabelAt(p,"文本、缩放和忙碌指针保留原样，方便辨认操作。",0,494,540,26,9,Palette.Muted);
+            autoDpi=Check(p,"按显示器缩放比例调整指针大小",0,488,540);autoDpi.CheckedChanged+=delegate{if(!loading){settings.AutoDpi=autoDpi.Checked;Changed();}};
             preview.Bounds=new Rectangle(574,0,270,240);preview.Font=new Font(Font.FontFamily,13,FontStyle.Regular,GraphicsUnit.Pixel);preview.HotspotChanged+=delegate{Changed();};p.Controls.Add(preview);
             size=Slider(p,"指针大小 / px",574,261,270,24,96,delegate{settings.Size=size.Value;Changed();});
             LabelAt(p,"配色",574,345,270,26,10,Palette.Text);int[] colors={unchecked((int)0xffa897ff),unchecked((int)0xffff8cbd),unchecked((int)0xff57dfbd),unchecked((int)0xffffd279),unchecked((int)0xfff5f7ff),unchecked((int)0xff6fbdff)};
@@ -192,16 +192,17 @@ namespace MouseStudioV2
             heading.Text=titles[index];subtitle.Text=subtitles[index];body.SuspendLayout();for(int i=0;i<pages.Count;i++){pages[i].Visible=i==index;nav[i].Chosen=i==index;nav[i].Invalidate();}body.AutoScrollPosition=Point.Empty;body.AutoScrollMinSize=pages[index].Size;body.ResumeLayout();demo.SetAnimation(Visible&&WindowState!=FormWindowState.Minimized&&index==1);if(index==2)RefreshProfiles();
         }
         void Changed(bool offerSave=true){if(loading)return;customEdited=offerSave;settings.Normalize();SyncPreviews();savePending=true;saveTimer.Stop();saveTimer.Start();SetStatus(controller.Applied?"当前效果仍在使用 · 修改后点击应用，可收藏新搭配":"设置会自动记住 · 点击应用，可收藏新搭配");}
+        internal void CancelChanges(){saveTimer.Stop();settings=confirmedSettings.Copy();Assets.SelectImport(settings);customEdited=false;savePending=true;SyncControls();FlushSettings();SetStatus("已取消本次修改，并恢复上次确认的设置");}
         void FlushSettings(){saveTimer.Stop();if(!savePending)return;try{Storage.Save(settings,Storage.SettingsFile);saveWarning="";savePending=false;}catch(Exception e){Storage.Log(e);saveWarning=" · 设置保存失败";SetStatus("当前选择未能保存，请检查软件文件夹");}}
         void SyncPreviews(){for(int i=0;i<8;i++){shapes[i].Chosen=i==settings.Style;shapes[i].Accent=Color.FromArgb(settings.Accent);shapes[i].Invalidate();}preview.Settings=settings;preview.Invalidate();demo.Settings=settings;demo.Invalidate();}
-        void SyncControls(){loading=true;size.Value=settings.Size;links.Checked=settings.LinkShape;trailLength.Value=settings.TrailLength;trailWidth.Value=settings.TrailWidth;opacity.Value=settings.Opacity;halo.Checked=settings.Halo;ripple.Checked=settings.ClickRipple;trailType.SelectedIndex=Array.IndexOf(new string[]{"off","dots","ribbon","sparkle"},settings.Trail);loading=false;SyncPreviews();}
+        void SyncControls(){loading=true;autoDpi.Checked=settings.AutoDpi;size.Value=settings.Size;links.Checked=settings.LinkShape;trailLength.Value=settings.TrailLength;trailWidth.Value=settings.TrailWidth;opacity.Value=settings.Opacity;halo.Checked=settings.Halo;ripple.Checked=settings.ClickRipple;trailType.SelectedIndex=Array.IndexOf(new string[]{"off","dots","ribbon","sparkle"},settings.Trail);loading=false;SyncPreviews();}
         void SetStatus(string text){status.Text=(controller.Applied?"●  ":"○  ")+text+saveWarning+(IsHandleCreated&&!hotkey?" · 恢复快捷键被占用，请使用按钮":"");status.ForeColor=controller.Applied?Color.FromArgb(112,226,193):Palette.Muted;badge.Applied=controller.Applied;badge.Pending=controller.Applied&&!settings.SameVisual(appliedSettings);badge.Text=badge.Pending?"有待应用修改":controller.Applied?"效果运行中":"效果已暂停";badge.Invalidate();}
         void ApplySettings(bool quiet=false,bool askSave=true)
         {
-            string saved=null;if(askSave&&customEdited){using(SaveSchemeDialog dialog=new SaveSchemeDialog(settings)){DialogResult choice=dialog.ShowDialog(this);if(choice==DialogResult.Cancel)return;if(choice==DialogResult.OK){if(!PersistProfile(dialog.SchemeName))return;saved=Storage.SafeName(dialog.SchemeName);}customEdited=false;}}
-            try{settings.Normalize();controller.Apply(settings);effects.Update(settings.Effects());if(effects.LastError!=null)throw new Exception(effects.LastError);appliedSettings=settings.Copy();FlushSettings();try{Storage.Save(appliedSettings,Storage.AppliedFile);}catch(Exception save){Storage.Log(save);saveWarning=" · 已应用，但启动方案保存失败";}SetStatus("正在使用："+Artwork.Name(settings.Style)+" · "+settings.Size+" px · "+(settings.Trail=="off"?"无拖尾":trailType.Text));}
+            string saved=null;if(askSave&&customEdited){using(SaveSchemeDialog dialog=new SaveSchemeDialog(settings)){DialogResult choice=dialog.ShowDialog(this);if(choice==DialogResult.Cancel){CancelChanges();return;}if(choice==DialogResult.OK){saved=dialog.SchemeName;}customEdited=false;}}
+            try{settings.Normalize();controller.Apply(settings);effects.Update(settings.Effects());if(effects.LastError!=null)throw new Exception(effects.LastError);appliedSettings=settings.Copy();confirmedSettings=settings.Copy();appliedDpiScale=DpiSupport.PointerScale();FlushSettings();try{Storage.Save(appliedSettings,Storage.AppliedFile);}catch(Exception save){Storage.Log(save);saveWarning=" · 已应用，但启动方案保存失败";}SetStatus("正在使用："+Artwork.Name(settings.Style)+" · "+settings.Size+" px · "+(settings.Trail=="off"?"无拖尾":trailType.Text));}
             catch(Exception ex){effects.Stop();try{controller.Restore();}catch(Exception restore){Storage.Log(restore);}Storage.Log(ex);SetStatus("应用没有完成，已尝试恢复原设置");if(!quiet)MessageBox.Show(this,ex.Message,"无法应用",MessageBoxButtons.OK,MessageBoxIcon.Error);}
-            if(saved!=null){ShowPage(2);profiles.SelectedItem=saved;}
+            if(saved!=null&&controller.Applied&&settings.SameVisual(appliedSettings)){if(PersistProfile(saved)){ShowPage(2);profiles.SelectedItem=Storage.SafeName(saved);}else SetStatus("当前设置已应用，未覆盖或保存收藏");}
         }
         public bool RestoreSettings(bool quiet=false){effects.Stop();try{controller.Restore();SetStatus("已恢复原来的指针和系统拖尾设置");return true;}catch(Exception ex){Storage.Log(ex);SetStatus("恢复未完成，请运行文件夹内的恢复工具");if(!quiet)MessageBox.Show(this,ex.Message,"恢复指针");return false;}}
         void Import()
@@ -217,7 +218,7 @@ namespace MouseStudioV2
             FlushSettings();settings=new StudioSettings();if(id==0){settings.Accent=unchecked((int)0xff57dfbd);settings.Trail="dots";settings.TrailLength=32;settings.TrailWidth=6;}if(id==1){settings.Style=2;settings.Accent=unchecked((int)0xffff8cbd);settings.Trail="ribbon";settings.ClickRipple=true;}if(id==2){settings.Style=5;settings.Trail="sparkle";settings.Halo=true;settings.ClickRipple=true;}if(id==3){settings.Accent=unchecked((int)0xfff5f7ff);settings.Size=32;}SyncControls();Changed(false);ShowPage(0);
         }
         void RefreshProfiles(){string selected=profiles.SelectedItem as string;profiles.Items.Clear();profileCache.Clear();if(Directory.Exists(Storage.Presets)){string[] files=Directory.GetFiles(Storage.Presets,"*.xml");Array.Sort(files,StringComparer.CurrentCultureIgnoreCase);foreach(string f in files){string n=Path.GetFileNameWithoutExtension(f);StudioSettings item=Storage.Load(f);if(Storage.LastError.Length==0)profileCache[n]=item;profiles.Items.Add(n);}}emptyProfiles.Visible=profiles.Items.Count==0;if(selected!=null)profiles.SelectedItem=selected;}
-        void DrawProfile(object sender,DrawItemEventArgs e){if(e.Index<0)return;string n=(string)profiles.Items[e.Index];bool selected=(e.State&DrawItemState.Selected)!=0;using(SolidBrush b=new SolidBrush(selected?Color.FromArgb(56,47,83):Palette.Card))e.Graphics.FillRectangle(b,e.Bounds);StudioSettings s;if(profileCache.TryGetValue(n,out s)){if(s.Style<8)using(Bitmap b=Artwork.Render(s.Style,32,Color.FromArgb(s.Accent)))e.Graphics.DrawImageUnscaled(b,e.Bounds.X+12,e.Bounds.Y+12);else using(SolidBrush b=new SolidBrush(Color.FromArgb(s.Accent)))e.Graphics.FillEllipse(b,e.Bounds.X+18,e.Bounds.Y+18,20,20);TextRenderer.DrawText(e.Graphics,Artwork.Name(s.Style)+" · "+s.Size+" px · #"+(s.Accent&0xffffff).ToString("X6"),Font,new Rectangle(e.Bounds.X+58,e.Bounds.Y+30,e.Bounds.Width-64,22),Palette.Muted,TextFormatFlags.Left|TextFormatFlags.EndEllipsis);}TextRenderer.DrawText(e.Graphics,n,Font,new Rectangle(e.Bounds.X+58,e.Bounds.Y+5,e.Bounds.Width-64,24),Palette.Text,TextFormatFlags.Left|TextFormatFlags.EndEllipsis);e.DrawFocusRectangle();}
+        void DrawProfile(object sender,DrawItemEventArgs e){if(e.Index<0)return;string n=(string)profiles.Items[e.Index];bool selected=(e.State&DrawItemState.Selected)!=0;using(SolidBrush b=new SolidBrush(selected?Color.FromArgb(56,47,83):Palette.Card))e.Graphics.FillRectangle(b,e.Bounds);StudioSettings s;if(profileCache.TryGetValue(n,out s)){if(s.Style<8)using(Bitmap b=Artwork.Render(s.Style,32,Color.FromArgb(s.Accent)))e.Graphics.DrawImageUnscaled(b,e.Bounds.X+12,e.Bounds.Y+12);else using(SolidBrush b=new SolidBrush(Color.FromArgb(s.Accent)))e.Graphics.FillEllipse(b,e.Bounds.X+18,e.Bounds.Y+18,20,20);TextRenderer.DrawText(e.Graphics,Artwork.Name(s.Style)+" · "+s.Size+" px · #"+(s.Accent&0xffffff).ToString("X6"),Font,new Rectangle(e.Bounds.X+58,e.Bounds.Y+30,e.Bounds.Width-64,22),Palette.Muted,TextFormatFlags.Left|TextFormatFlags.EndEllipsis);}TextRenderer.DrawText(e.Graphics,profileCache.ContainsKey(n)?n:n+"（文件损坏）",Font,new Rectangle(e.Bounds.X+58,e.Bounds.Y+5,e.Bounds.Width-64,24),Palette.Text,TextFormatFlags.Left|TextFormatFlags.EndEllipsis);e.DrawFocusRectangle();}
         bool PersistProfile(string name){string safe=Storage.SafeName(name),file=Path.Combine(Storage.Presets,safe+".xml");if(File.Exists(file)&&MessageBox.Show(this,"覆盖同名方案？","保存方案",MessageBoxButtons.YesNo)!=DialogResult.Yes)return false;try{FlushSettings();Storage.Save(settings.Copy(),file);RefreshProfiles();profiles.SelectedItem=safe;customEdited=false;SetStatus("方案已保存："+safe);return true;}catch(Exception ex){MessageBox.Show(this,ex.Message,"保存失败");return false;}}
         void SaveProfile(){using(SaveSchemeDialog dialog=new SaveSchemeDialog(settings)){if(dialog.ShowDialog(this)==DialogResult.OK&&PersistProfile(dialog.SchemeName))ShowPage(2);}}
         void LoadProfile(){if(profiles.SelectedItem==null){SetStatus("请先在列表中选择一个方案");return;}StudioSettings loaded=Storage.Load(Path.Combine(Storage.Presets,profiles.SelectedItem+".xml"));if(Storage.LastError.Length>0){MessageBox.Show(this,"所选方案损坏，当前选择保持不变。\n"+Storage.LastError,"载入方案失败");return;}try{Assets.SelectImport(loaded);FlushSettings();settings=loaded;SyncControls();Changed(false);ApplySettings(false,false);ShowPage(0);}catch(Exception ex){MessageBox.Show(this,"自定义图片无法载入："+ex.Message,"载入方案");}}
@@ -242,4 +243,7 @@ namespace MouseStudioV2
         protected override void Dispose(bool disposing){if(disposing)Cleanup();base.Dispose(disposing);}
     }
 }
+
+
+
 

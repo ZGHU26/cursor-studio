@@ -49,13 +49,14 @@ namespace MouseStudioV2
 
     public class StudioSettings
     {
+        public int Version=3; public bool AutoDpi=true;
         public int Style=0, Size=40, Accent=unchecked((int)0xffa897ff);
         public bool LinkShape=false, Halo=false, ClickRipple=false;
         public string Trail="off", ImportedFile="";
         public int TrailLength=45, TrailWidth=8, Opacity=75;
         public float HotX=0,HotY=0;
         public StudioSettings Copy(){return (StudioSettings)MemberwiseClone();}
-        public bool SameVisual(StudioSettings other){return other!=null&&Style==other.Style&&Size==other.Size&&Accent==other.Accent&&LinkShape==other.LinkShape&&Halo==other.Halo&&ClickRipple==other.ClickRipple&&Trail==other.Trail&&ImportedFile==other.ImportedFile&&TrailLength==other.TrailLength&&TrailWidth==other.TrailWidth&&Opacity==other.Opacity&&HotX==other.HotX&&HotY==other.HotY;}
+        public bool SameVisual(StudioSettings other){return other!=null&&AutoDpi==other.AutoDpi&&Style==other.Style&&Size==other.Size&&Accent==other.Accent&&LinkShape==other.LinkShape&&Halo==other.Halo&&ClickRipple==other.ClickRipple&&Trail==other.Trail&&ImportedFile==other.ImportedFile&&TrailLength==other.TrailLength&&TrailWidth==other.TrailWidth&&Opacity==other.Opacity&&HotX==other.HotX&&HotY==other.HotY;}
         public void Normalize()
         {
             Style=Math.Max(0,Math.Min(8,Style));Size=Math.Max(24,Math.Min(96,Size));TrailLength=Math.Max(10,Math.Min(100,TrailLength));TrailWidth=Math.Max(2,Math.Min(20,TrailWidth));Opacity=Math.Max(15,Math.Min(100,Opacity));
@@ -70,7 +71,9 @@ namespace MouseStudioV2
     public static class Storage
     {
         public static readonly string Root=AppDomain.CurrentDomain.BaseDirectory;
-        public static string Data{get{return Path.Combine(Root,"数据");}}
+        private static string dataOverride;
+        public static string Data{get{return dataOverride ?? Path.Combine(Root,"数据");}}
+        internal static void UseIsolatedData(string path){dataOverride=Path.GetFullPath(path);Directory.CreateDirectory(dataOverride);}
         public static string Presets{get{return Path.Combine(Data,"我的方案");}}
         public static string LastError="";
         public static StudioSettings Load(string file)
@@ -82,12 +85,12 @@ namespace MouseStudioV2
         public static void Save(StudioSettings settings,string file)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(file));string temp=file+".tmp";
-            using(FileStream fs=File.Create(temp))new XmlSerializer(typeof(StudioSettings)).Serialize(fs,settings);
+            using(FileStream fs=File.Create(temp)){new XmlSerializer(typeof(StudioSettings)).Serialize(fs,settings);fs.Flush(true);}
             if(File.Exists(file)){File.Replace(temp,file,file+".bak",true);}else File.Move(temp,file);
         }
         public static string SettingsFile{get{return Path.Combine(Data,"设置.xml");}}
         public static string AppliedFile{get{return Path.Combine(Data,"已应用方案.xml");}}
-        public static string SafeName(string name){name=name??"";foreach(char c in Path.GetInvalidFileNameChars())name=name.Replace(c,'_');name=name.Trim().Trim('.');if(name.Length==0)return "我的方案";name=name.Substring(0,Math.Min(64,name.Length));string first=name.Split('.')[0].ToUpperInvariant();if(first=="CON"||first=="PRN"||first=="AUX"||first=="NUL"||(first.Length==4&&(first.StartsWith("COM")||first.StartsWith("LPT"))&&first[3]>='1'&&first[3]<='9'))name="_"+name;return name;}
+        public static string SafeName(string name){name=name??"";foreach(char c in Path.GetInvalidFileNameChars())name=name.Replace(c,'_');name=name.Trim().Trim('.');if(name.Length==0)return "我的方案";name=name.Substring(0,Math.Min(64,name.Length));string first=name.Split('.')[0].TrimEnd().ToUpperInvariant();if(first=="CON"||first=="PRN"||first=="AUX"||first=="NUL"||first=="CONIN$"||first=="CONOUT$"||(first.Length==4&&(first.StartsWith("COM")||first.StartsWith("LPT"))&&first[3]>='1'&&first[3]<='9'))name="_"+name;return name;}
         public static void Log(Exception ex){try{Directory.CreateDirectory(Data);string f=Path.Combine(Data,"错误日志.txt");if(File.Exists(f)&&new FileInfo(f).Length>1024*1024)File.Move(f,f+"."+DateTime.Now.Ticks+".old");File.AppendAllText(f,DateTime.Now.ToString("s")+" "+ex+Environment.NewLine);}catch{}}
     }
 
@@ -144,8 +147,12 @@ namespace MouseStudioV2
     sealed class CursorController : IDisposable
     {
         readonly Dictionary<uint,IntPtr> originals=new Dictionary<uint,IntPtr>();
+        string sessionId;
         uint trails; EventWaitHandle active,ready; Process watcher; bool applied,disposed;
         public bool Applied{get{return applied;}}
+#if TEST_BUILD
+        internal void KillGuardForTest(){if(watcher!=null&&!watcher.HasExited){watcher.Kill();watcher.WaitForExit();}}
+#endif
         public CursorController(){trails=Native.Trails();try{foreach(uint id in new uint[]{32512,32649}){IntPtr copy=Native.CopyIcon(Native.LoadCursor(IntPtr.Zero,new IntPtr(id)));if(copy==IntPtr.Zero)throw new Win32Exception();originals.Add(id,copy);}}catch{Dispose();throw;}}
         void EnsureWatcher()
         {
@@ -155,9 +162,9 @@ namespace MouseStudioV2
             try{uint freshTrails=Native.Trails();foreach(uint id in new uint[]{32512,32649}){IntPtr c=Native.CopyIcon(Native.LoadCursor(IntPtr.Zero,new IntPtr(id)));if(c==IntPtr.Zero)throw new Win32Exception();fresh.Add(id,c);}foreach(IntPtr old in originals.Values)Native.DestroyCursor(old);originals.Clear();foreach(KeyValuePair<uint,IntPtr> pair in fresh)originals.Add(pair.Key,pair.Value);fresh.Clear();trails=freshTrails;}finally{foreach(IntPtr c in fresh.Values)Native.DestroyCursor(c);}
             if(watcher!=null)watcher.Dispose();
             if(active!=null)active.Dispose();if(ready!=null)ready.Dispose();
-            string name="Local\\CursorStudioV2_"+Process.GetCurrentProcess().Id+"_"+Guid.NewGuid().ToString("N");
+            string name="Local\\CursorStudioV2_"+Process.GetCurrentProcess().Id+"_"+Guid.NewGuid().ToString("N");sessionId=name;
             active=new EventWaitHandle(false,EventResetMode.ManualReset,name+"_active");ready=new EventWaitHandle(false,EventResetMode.ManualReset,name+"_ready");
-            ProcessStartInfo p=new ProcessStartInfo(Storage.Root+"MouseStudio.exe","--watch "+Process.GetCurrentProcess().Id+" "+name){UseShellExecute=false,CreateNoWindow=true,WindowStyle=ProcessWindowStyle.Hidden};watcher=Process.Start(p);
+            ProcessStartInfo p=new ProcessStartInfo(Storage.Root+"MouseStudio.exe","--watch "+Process.GetCurrentProcess().Id+" "+name){UseShellExecute=false,CreateNoWindow=true,WindowStyle=ProcessWindowStyle.Hidden};p.EnvironmentVariables["CURSORSTUDIO_RECOVERY_DATA"]=Storage.Data;watcher=Process.Start(p);
             if(!ready.WaitOne(5000)||watcher.HasExited)throw new Exception("恢复守护进程未能就绪，本次没有应用指针。");
         }
         static void SetCopy(IntPtr source,uint id){IntPtr c=Native.CopyIcon(source);if(c==IntPtr.Zero)throw new Win32Exception();if(!Native.SetSystemCursor(c,id)){int error=Marshal.GetLastWin32Error();Native.DestroyCursor(c);throw new Win32Exception(error);}}
@@ -167,11 +174,12 @@ namespace MouseStudioV2
             IntPtr handle=IntPtr.Zero;
             try
             {
-                using(Bitmap b=Artwork.Render(s.Style,s.Size,Color.FromArgb(s.Accent)))handle=Artwork.Cursor(b,Artwork.Hotspot(s.Style,s.Size));
-                EnsureWatcher();active.Set();applied=true;SetCopy(handle,32512);
+                int pixels=DpiSupport.CursorPixels(s);
+                using(Bitmap b=Artwork.Render(s.Style,pixels,Color.FromArgb(s.Accent)))handle=Artwork.Cursor(b,Artwork.Hotspot(s.Style,pixels));
+                EnsureWatcher();if(!applied)RecoveryJournal.Write(trails,sessionId);active.Set();applied=true;SetCopy(handle,32512);
                 if(s.LinkShape)SetCopy(handle,32649);else SetCopy(originals[32649],32649);
-                // Native trails are disabled only while overlay effects are active to prevent double trails.
-                Native.Trails(0);
+                // Halo and click ripples do not replace the system trail.
+                Native.Trails(s.Trail!="off" ? 0u : trails);
             }
             catch(Exception original){if(applied)try{Restore();}catch(Exception restore){throw new AggregateException("应用失败，恢复也未能完整完成。",original,restore);}throw;}
             finally{if(handle!=IntPtr.Zero)Native.DestroyCursor(handle);}
@@ -182,7 +190,7 @@ namespace MouseStudioV2
             foreach(KeyValuePair<uint,IntPtr> pair in originals)try{SetCopy(pair.Value,pair.Key);}catch(Exception ex){first=ex;}
             try{Native.Trails(trails);}catch(Exception ex){first=ex;}
             if(first!=null)throw new Exception("部分设置没有恢复，请使用文件夹中的恢复工具。",first);
-            applied=false;if(active!=null)active.Reset();
+            RecoveryJournal.Clear(sessionId);applied=false;if(active!=null)active.Reset();
         }
         public static int Watch(int parentId,string name)
         {
@@ -194,7 +202,7 @@ namespace MouseStudioV2
                 {
                     Process parent;try{parent=Process.GetProcessById(parentId);}catch(ArgumentException){return 0;}
                     using(parent){ready.Set();parent.WaitForExit();}
-                    if(active.WaitOne(0)){snapshot.applied=true;snapshot.Restore();}
+                    if(active.WaitOne(0)){snapshot.sessionId=name;snapshot.applied=true;snapshot.Restore();}
                 }
                 return 0;
             }

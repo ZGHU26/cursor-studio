@@ -1,4 +1,4 @@
-Cursor Studio 2.0 · GitHub 参考记录
+Cursor Studio 2.3 · GitHub 参考记录
 研究日期：2026-11-30
 
 本软件为独立 C# / Win32 实现。下列项目作为设计和架构参考，
@@ -18,7 +18,7 @@ https://github.com/ful1e5/Bibata_Cursor/blob/main/LICENSE
 参考：清晰轮廓、高对比配色、多种尺寸、不同角色各自设置热点。
 未复制 Bibata 的 SVG/CUR 素材；本软件内置图形由代码独立绘制。
 
-3. tholman/cursor-effects
+3. tholman/cursor-effects（package.json 声明 MIT；仓库无 LICENSE 文件）
 https://github.com/tholman/cursor-effects
 https://github.com/tholman/cursor-effects/blob/master/src/fairyDustCursor.js
 参考：星尘视觉、粒子有限寿命、无活动时减少绘制、统一停止释放。
@@ -38,3 +38,6 @@ https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-createico
 
 本软件原创源码采用随附 LICENSE.txt 中的 MIT 许可。
 上述参考项目的各自版权与许可归原作者，不因本软件而改变。
+
+MouseTrails 未向本项目授予复制或再分发许可，本项目不复制其源码。
+

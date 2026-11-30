@@ -15,20 +15,24 @@ namespace MouseStudioV2
         static void Check(bool condition,string message){if(!condition)throw new Exception(message);}
         static void Pass(string text){log.Add("PASS "+text);}
         static readonly BindingFlags Instance=BindingFlags.Instance|BindingFlags.NonPublic;
-        [STAThread] public static int Main()
+        [STAThread] public static int Main(string[] args)
         {
-            string output=Path.Combine(Storage.Root,"runtime-result.txt");
+            string sandbox=Path.Combine(Path.GetTempPath(),"CursorStudio-tests-"+Guid.NewGuid().ToString("N"));
+            Storage.UseIsolatedData(sandbox);
+            string results=args.Length>0?Path.GetFullPath(args[0]):Path.Combine(Path.GetTempPath(),"CursorStudio-results-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(results);
+            string output=Path.Combine(results,"runtime-result.txt");
             try
             {
-                Native.SetProcessDPIAware();Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
-                TestPreferences();TestCommands();TestLaunchSettings();TestDialog();TestLifecycle();TestSavedLibrary();
+                DpiSupport.Initialize();Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
+                TestPreferences();TestCommands();TestLaunchSettings();TestDialog();TestLifecycle();TestSavedLibrary();TestCancelAndJournal();
                 log.Add("SUCCESS "+DateTime.Now.ToString("s"));File.WriteAllLines(output,log.ToArray(),Encoding.UTF8);return 0;
             }
             catch(Exception ex){log.Add("FAIL "+ex);File.WriteAllLines(output,log.ToArray(),Encoding.UTF8);return 1;}
+            finally{string temp=Path.GetFullPath(Path.GetTempPath());if(Path.GetFullPath(sandbox).StartsWith(temp,StringComparison.OrdinalIgnoreCase)&&Path.GetFileName(sandbox).StartsWith("CursorStudio-tests-"))try{Directory.Delete(sandbox,true);}catch{}}
         }
         static void TestPreferences()
         {
-            string f=Path.Combine(Storage.Root,"isolated-prefs.xml");
+            string f=Path.Combine(Storage.Data,"isolated-prefs.xml");
             foreach(string path in new[]{f,f+".bak",f+".tmp"})if(File.Exists(path))File.Delete(path);
             AppPreferences p=new AppPreferences{AutoApply=false,StartupInTray=false,CloseAction="tray"};p.Save(f);
             AppPreferences a=AppPreferences.Load(f);Check(!a.AutoApply&&!a.StartupInTray&&a.CloseAction=="tray","preferences roundtrip changed");
@@ -40,7 +44,7 @@ namespace MouseStudioV2
         }
         static void TestCommands()
         {
-            string exe="D:\\github功能软件\\鼠标 指针\\MouseStudio.exe";
+            string exe=Path.Combine(Path.GetTempPath(),"中文 空格", "MouseStudio.exe");
             Check(StartupRegistration.Command(exe)=="\""+exe+"\" --startup","startup command quoting changed");
             bool rejected=false;try{StartupRegistration.Command("D:\\bad\"file.exe");}catch(ArgumentException){rejected=true;}Check(rejected,"quoted path accepted");
             Pass("StartupRegistration.Command quotes Chinese/space path; no registry writes invoked");
@@ -125,6 +129,21 @@ namespace MouseStudioV2
                 current.Accent=Color.Blue.ToArgb();StudioSettings read=Storage.Load(Path.Combine(Storage.Presets,name+".xml"));Check(read.Accent==Color.Coral.ToArgb()&&read.Style==2&&read.Size==64,"named preset was mutated with current settings");
             }
             Pass("save dialog keep-only option; named color preset persisted, listed, selected, independent from later changes");
-        }    }
+        }
+        static void TestCancelAndJournal()
+        {
+            using(EventWaitHandleProxy signals=new EventWaitHandleProxy())using(StudioForm form=NewForm(signals,"tray"))
+            {
+                StudioSettings baseline=((StudioSettings)typeof(StudioForm).GetField("settings",Instance).GetValue(form)).Copy();
+                StudioSettings changed=(StudioSettings)typeof(StudioForm).GetField("settings",Instance).GetValue(form);changed.Accent=Color.Red.ToArgb();
+                Storage.Save(changed,Storage.SettingsFile);form.CancelChanges();
+                Check(Storage.Load(Storage.SettingsFile).SameVisual(baseline),"cancelled color remained in startup file");
+                bool apply;string notice;Check(Program.LoadLaunchSettings(true,out apply,out notice).SameVisual(baseline),"reopen used cancelled draft");
+            }
+            RecoveryJournal.Write(7,"test-session");Check(RecoveryJournal.Read().MouseTrails==7,"trail journal lost value");RecoveryJournal.Clear("other-session");Check(File.Exists(RecoveryJournal.FilePath),"unrelated session deleted journal");RecoveryJournal.Clear("test-session");Check(!File.Exists(RecoveryJournal.FilePath),"successful session did not clear journal");
+            Check(Storage.SafeName("CONIN$")!="CONIN$"&&Storage.SafeName("COM1 .txt")!="COM1 .txt","reserved file names not normalized");
+            Pass("cancel rolls persisted draft back and survives reopen; recovery journal preserves trail count and session ownership");
+        }
+    }
 }
 

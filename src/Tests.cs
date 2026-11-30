@@ -19,7 +19,7 @@ namespace MouseStudioV2
         static void Expect<T>(Action action,string name) where T:Exception{try{action();}catch(T){return;}throw new Exception("Expected "+typeof(T).Name+": "+name);}
         public static int Run(string folder,bool integration)
         {
-            lines.Clear();Directory.CreateDirectory(folder);
+            lines.Clear();Directory.CreateDirectory(folder);if(integration)Storage.UseIsolatedData(Path.Combine(folder,"isolated-data"));
             try
             {
                 TestNative();Pass("24 built-in native cursors: dimensions, hotspots, transparency mask");
@@ -130,7 +130,7 @@ namespace MouseStudioV2
         {
             for(int i=0;i<10;i++)using(Bitmap b=Artwork.Render(0,40,Color.AliceBlue)){IntPtr c=Artwork.Cursor(b,Artwork.Hotspot(0,40));Native.DestroyCursor(c);}
             GC.Collect();GC.WaitForPendingFinalizers();Process process=Process.GetCurrentProcess();uint gdi=0,user=0;bool counters=true;
-            try{gdi=GetGuiResources(process.Handle,0);user=GetGuiResources(process.Handle,1);}catch(SEHException){counters=false;lines.Add("SKIP GDI/USER counters: GetGuiResources unavailable in this execution environment");}
+            try{gdi=GetGuiResources(process.Handle,0);user=GetGuiResources(process.Handle,1);}catch(Exception ex){if(!(ex is SEHException)&&!(ex is Win32Exception)&&!(ex is UnauthorizedAccessException))throw;counters=false;lines.Add("SKIP GDI/USER counters: "+ex.GetType().Name);}
             for(int i=0;i<400;i++)using(Bitmap b=Artwork.Render(i%8,40,Color.Aquamarine))
             {
                 IntPtr c=Artwork.Cursor(b,Artwork.Hotspot(i%8,40));
@@ -147,14 +147,26 @@ namespace MouseStudioV2
                 foreach(uint id in ids){IntPtr c=Native.CopyIcon(Native.LoadCursor(IntPtr.Zero,new IntPtr(id)));Check(c!=IntPtr.Zero,"Cannot snapshot original cursor");backup.Add(id,c);before[id]=Fingerprint(c);}
                 controller=new CursorController();controller.Apply(new StudioSettings{Style=2,Size=48,LinkShape=false});
                 Check(controller.Applied,"Controller did not enter applied state");Check(Fingerprint(Native.LoadCursor(IntPtr.Zero,new IntPtr(32512)))!=before[32512],"Normal cursor did not change");
-                Check(Fingerprint(Native.LoadCursor(IntPtr.Zero,new IntPtr(32649)))==before[32649],"Unselected link cursor changed");Check(Fingerprint(Native.LoadCursor(IntPtr.Zero,new IntPtr(32513)))==before[32513],"Text cursor changed unexpectedly");Check(Native.Trails()==0,"Native trails were not suspended");
+                Check(Fingerprint(Native.LoadCursor(IntPtr.Zero,new IntPtr(32649)))==before[32649],"Unselected link cursor changed");Check(Fingerprint(Native.LoadCursor(IntPtr.Zero,new IntPtr(32513)))==before[32513],"Text cursor changed unexpectedly");Check(Native.Trails()==trails,"Shape-only selection changed system mouse trails");
+                controller.Apply(new StudioSettings{Style=2,Size=48,Trail="ribbon"});Check(Native.Trails()==0,"Custom trails did not suspend system trails");
+                controller.Apply(new StudioSettings{Style=2,Size=48,Trail="off"});Check(Native.Trails()==trails,"Disabling custom trails did not restore system trails");
                 controller.Apply(new StudioSettings{Style=5,Size=40,LinkShape=true});Check(Fingerprint(Native.LoadCursor(IntPtr.Zero,new IntPtr(32649)))!=before[32649],"Selected link cursor did not change");
                 controller.Restore();controller.Restore();Check(!controller.Applied,"Controller did not leave applied state");
                 foreach(uint id in ids)Check(Fingerprint(Native.LoadCursor(IntPtr.Zero,new IntPtr(id)))==before[id],"Cursor "+id+" not restored");Check(Native.Trails()==trails,"Original trails not restored");
+                #if TEST_BUILD
                 using(Process child=Process.Start(new ProcessStartInfo(Path.Combine(Storage.Root,"MouseStudio.exe"),"--crash-probe"){UseShellExecute=false,CreateNoWindow=true,WindowStyle=ProcessWindowStyle.Hidden}))
                 {Check(child.WaitForExit(10000),"Crash probe did not exit");}
                 bool recovered=false;for(int attempt=0;attempt<60;attempt++){recovered=true;foreach(uint id in ids)if(Fingerprint(Native.LoadCursor(IntPtr.Zero,new IntPtr(id)))!=before[id])recovered=false;if(recovered&&Native.Trails()==trails)break;System.Threading.Thread.Sleep(50);}
                 Check(recovered&&Native.Trails()==trails,"Watchdog did not restore after forced process termination");Pass("watchdog ready handshake and restoration after forced child-process termination");
+                Native.Trails(7);
+                ProcessStartInfo orphan=new ProcessStartInfo(Path.Combine(Storage.Root,"MouseStudio.exe"),"--orphan-probe"){UseShellExecute=false,CreateNoWindow=true,WindowStyle=ProcessWindowStyle.Hidden};
+                orphan.EnvironmentVariables["CURSORSTUDIO_RECOVERY_DATA"]=Storage.Data;
+                using(Process child=Process.Start(orphan))Check(child.WaitForExit(10000),"orphan probe did not exit");
+                Check(File.Exists(RecoveryJournal.FilePath)&&RecoveryJournal.Read().MouseTrails==7,"orphaned trail snapshot missing");
+                RecoveryJournal.RestoreSavedScheme();Check(Native.Trails()==7&&!File.Exists(RecoveryJournal.FilePath),"manual journal recovery lost original trails");
+                RecoveryJournal.RestoreSavedScheme();Check(Native.Trails()==7,"restore without snapshot changed system trails");
+                Pass("disk recovery after both processes terminate; no-journal restore preserves trails");
+#endif
             }
             finally
             {
@@ -198,3 +210,4 @@ namespace MouseStudioV2
         [DllImport("user32.dll")] static extern uint GetGuiResources(IntPtr process,uint flags);
     }
 }
+
